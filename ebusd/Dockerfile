@@ -38,7 +38,7 @@ LABEL \
     Description="ebusd" \
     org.opencontainers.image.title="Home Assistant App: eBUSd" \
     org.opencontainers.image.description="Transparent wrapper of john30/ebusd — a daemon for communicating with eBUS devices (heating systems)" \
-    org.opencontainers.image.source="https://github.com/LukasGrebe/ha-addons" \
+    org.opencontainers.image.source="https://github.com/dkorunic/ha-addons" \
     org.opencontainers.image.licenses="Apache License 2.0"
 
 COPY run.sh ebus_sqlite.py /

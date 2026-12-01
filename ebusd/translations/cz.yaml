@@ -44,3 +44,10 @@ configuration:
     description: >
       Telegramy starší než tento počet dní jsou z SQLite logu telegramů smazány.
       0 uchovává vše. Podle provozu na sběrnici přibližně 50-170 MB za den.
+  extra_instances:
+    name: Extra ebusd instances (one per additional eBUS adapter)
+    description: >
+      Run one more ebusd per entry, e.g. for a second heating system with its own adapter.
+      Each needs a unique name, a device or network_device and its own TCP port
+      (8890 or 8891 can be exposed on the host). MQTT credentials and mqtt-hassio.cfg are
+      shared with the main instance; --mqtttopic defaults to ebusd_<name>.

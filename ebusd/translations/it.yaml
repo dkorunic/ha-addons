@@ -45,3 +45,10 @@ configuration:
     description: >
       I telegrammi più vecchi di questo numero di giorni vengono eliminati dal log SQLite.
       0 conserva tutto. A seconda del traffico sul bus circa 50-170 MB al giorno.
+  extra_instances:
+    name: Extra ebusd instances (one per additional eBUS adapter)
+    description: >
+      Run one more ebusd per entry, e.g. for a second heating system with its own adapter.
+      Each needs a unique name, a device or network_device and its own TCP port
+      (8890 or 8891 can be exposed on the host). MQTT credentials and mqtt-hassio.cfg are
+      shared with the main instance; --mqtttopic defaults to ebusd_<name>.

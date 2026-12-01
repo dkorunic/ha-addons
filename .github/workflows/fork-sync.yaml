@@ -1,0 +1,52 @@
+name: Fork sync
+
+# Merges upstream (LukasGrebe/ha-addons main) into this fork's main every day.
+# Upstream bumps the version in ebusd/config.yaml when it releases; the push
+# then starts fork-release.yaml, which publishes that version from this fork.
+#
+# Needs the secret SYNC_TOKEN: a fine-grained PAT for this repository with
+# Contents: read/write and Workflows: read/write. GITHUB_TOKEN can't be used:
+# it may not push commits that touch .github/workflows (upstream's Dependabot
+# bumps do), and its pushes start no workflows.
+#
+# On a merge conflict the run fails and nothing is pushed; merge by hand:
+#   git fetch upstream && git merge upstream/main && git push
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fork-sync
+
+jobs:
+  sync:
+    name: Merge upstream main
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⤵️ Check out main
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Merge and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q https://github.com/LukasGrebe/ha-addons.git main
+          upstream=$(git rev-parse --short FETCH_HEAD)
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "::notice::Already contains upstream $upstream"
+            exit 0
+          fi
+          if ! git merge --no-edit -m "Merge upstream $upstream" FETCH_HEAD; then
+            git diff --name-only --diff-filter=U | sed 's/^/::error::conflict: /'
+            exit 1
+          fi
+          git push -q origin HEAD:main
+          echo "### Merged upstream $upstream, version $(yq -r .version ebusd/config.yaml)" >> "$GITHUB_STEP_SUMMARY"

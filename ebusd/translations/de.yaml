@@ -46,3 +46,10 @@ configuration:
     description: >
       Telegramme, die älter als diese Anzahl Tage sind, werden aus dem SQLite-Telegramm-Log
       gelöscht. 0 behält alles. Je nach Busverkehr ca. 50-170 MB pro Tag.
+  extra_instances:
+    name: Extra ebusd instances (one per additional eBUS adapter)
+    description: >
+      Run one more ebusd per entry, e.g. for a second heating system with its own adapter.
+      Each needs a unique name, a device or network_device and its own TCP port
+      (8890 or 8891 can be exposed on the host). MQTT credentials and mqtt-hassio.cfg are
+      shared with the main instance; --mqtttopic defaults to ebusd_<name>.

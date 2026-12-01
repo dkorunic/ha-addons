@@ -258,6 +258,22 @@ class Mqtt(AppTestCase):
         self.assertNotIn("e2e-secret", self.logs())
 
 
+class ExtraInstances(AppTestCase):
+    def test_second_adapter(self):
+        """Two adapters, two buses: each ebusd serves its own bus on its own port."""
+        bus1, bus2 = TcpAdapter(), TcpAdapter()
+        self.addCleanup(bus1.stop)
+        self.addCleanup(bus2.stop)
+        self.start_app({"network_device": f"enh:127.0.0.1:{bus1.port}", "extra_instances": [
+            {"name": "second", "network_device": f"enh:127.0.0.1:{bus2.port}", "port": 8890,
+             "commandline_options": BASE_OPTIONS}]})
+        line = self.wait_log(r"ebusd\[second\] ")
+        self.assertIn(f"--device=enh:127.0.0.1:{bus2.port} --port=8890 --mqtttopic=ebusd_second", line)
+        self.wait_log(r"^\[second\] .*signal acquired")
+        self.assertIn("signal: acquired", self.ebusctl("info"))
+        self.assertIn("signal: acquired", self.ebusctl("-p", "8890", "info"))
+
+
 class Startup(AppTestCase):
     def test_defaults_only(self):
         self.start_app({"commandline_options": None})

@@ -1,6 +1,12 @@
 # ha-addons
 Addons for http://home-assistant.io
 
+> **Fork** of [LukasGrebe/ha-addons](https://github.com/LukasGrebe/ha-addons) that adds
+> `extra_instances` (one ebusd per additional eBUS adapter, e.g. two heating systems,
+> see [DOCS](ebusd/DOCS.md#multiple-heating-systems-extra_instances)). Upstream is merged
+> daily and every new version is released as `ghcr.io/dkorunic/ha-addon-ebusd-*`.
+> Install from `https://github.com/dkorunic/ha-addons`.
+
 Created by @LukasGrebe.  Improved and maintained by @tim-devel
 
 ## How to Install

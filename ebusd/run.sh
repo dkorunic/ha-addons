@@ -107,6 +107,10 @@ else
     fi
 fi
 
+# Arguments every instance shares (base flags, MQTT broker, --mqttint);
+# extra_instances below add their own device, port and options.
+_common_args=("${ebusd_args[@]}")
+
 if bashio::config.has_value "network_device"; then
     if bashio::config.has_value "device"; then
         bashio::log.warning "Both 'device' and 'network_device' are set — using network_device."
@@ -298,6 +302,44 @@ if bashio::config.has_value 'sqlite_db'; then
         fi
     fi
 fi
+
+# ---------------------------------------------------------------------------
+# extra_instances: one more ebusd per additional adapter (e.g. a second
+# heating system). One ebusd serves exactly one bus, so each entry runs its
+# own process with the shared args, its own --device, --port and MQTT topic.
+# Like the SQLite logger it is restarted if it exits; the main ebusd below
+# stays the app's main process (healthcheck, watchdog).
+# ---------------------------------------------------------------------------
+_extra_count=$(printf '%s' "$_options_json" | jq '.extra_instances // [] | length' 2>/dev/null) || _extra_count=0
+for ((_i = 0; _i < _extra_count; _i++)); do
+    _inst=$(printf '%s' "$_options_json" | jq -c ".extra_instances[$_i]")
+    _name=$(jq -r '.name' <<< "$_inst")
+    _dev=$(jq -r '.network_device // .device // empty' <<< "$_inst")
+    _port=$(jq -r '.port' <<< "$_inst")
+    if [ -z "$_dev" ]; then
+        bashio::log.error "extra instance '$_name' has neither device nor network_device — skipped."
+        continue
+    fi
+    if [ "$_port" = "8888" ]; then
+        bashio::log.error "extra instance '$_name' uses port 8888 of the main instance — skipped."
+        continue
+    fi
+    mapfile -t _inst_opts < <(jq -r '.commandline_options[]?' <<< "$_inst")
+    _inst_args=("${_common_args[@]}" "--device=$_dev" "--port=$_port")
+    # distinct topic prefix => distinct HA discovery unique_ids (mqtt-hassio.cfg uses it)
+    if ! printf '%s\n' "${_inst_opts[@]}" | grep -q -- '^--mqtttopic'; then
+        _inst_args+=("--mqtttopic=ebusd_$_name")
+    fi
+    _inst_args+=("${_inst_opts[@]}")
+    bashio::log.info "ebusd[$_name] $(printf '%s ' "${_inst_args[@]}" | sed 's/--mqttuser=[^ ]*/--mqttuser=<redacted>/g; s/--mqttpass=[^ ]*/--mqttpass=<redacted>/g')"
+    (
+        while true; do
+            ebusd "${_inst_args[@]}" 2>&1 | sed -u "s/^/[$_name] /"
+            bashio::log.warning "ebusd instance '$_name' exited — restarting in 10s."
+            sleep 10
+        done
+    ) &
+done
 
 # ---------------------------------------------------------------------------
 # Apply commandline_options and exec ebusd

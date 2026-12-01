@@ -129,6 +129,35 @@ skipped automatically when a custom `--mqttint` is detected;
 
 ---
 
+## Multiple heating systems (`extra_instances`)
+
+One ebusd serves exactly one eBUS, and an adapter can only be used by one process.
+For a second heating system with its own adapter, add an entry to `extra_instances`
+instead of installing the app twice:
+
+```yaml
+extra_instances:
+  - name: house2
+    network_device: ens:192.168.1.51
+    port: 8890
+    commandline_options:
+      - "--scanconfig"
+```
+
+- Each entry runs its own ebusd with the main instance's MQTT settings and
+  `mqtt-hassio.cfg`, plus its own `--device` and `--port` (not 8888).
+- `--mqtttopic` defaults to `ebusd_<name>`. Keep topics distinct: the HA discovery
+  `unique_id`s are built from the topic prefix, so two instances on the same topic
+  would overwrite each other's entities.
+- Ports 8890 and 8891 can be exposed on the host in the Network section; from
+  Home Assistant the instance is reachable at the app's hostname on its port.
+- Flags that open a port or file (`--httpport`, `--dumpfile`, `--logfile`) must also
+  differ per instance. The SQLite telegram log covers the main instance only.
+- Log lines of an extra instance are prefixed with `[<name>]`; it is restarted
+  10 s after it exits.
+- Never wire two heating systems onto one bus instead: their devices use the same
+  addresses.
+
 ## Migrating ebusd options from version 25.1 or older
 
 The configuration schema changed significantly in version 26.1. Individual config fields

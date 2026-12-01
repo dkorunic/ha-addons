@@ -9,7 +9,7 @@ url: https://github.com/john30/ebusd
 arch:
   - aarch64
   - amd64
-image: "ghcr.io/lukasgrebe/ha-addon-ebusd-{arch}"
+image: "ghcr.io/dkorunic/ha-addon-ebusd-{arch}"
 
 init: false
 startup: services
@@ -24,14 +24,19 @@ map:
 ports:
   8888/tcp: null
   8889/tcp: null
+  8890/tcp: null
+  8891/tcp: null
 ports_description:
   8888/tcp: eBUSd TCP command port
   8889/tcp: eBUSd HTTP port (set --httpport=8889 in commandline_options to enable)
+  8890/tcp: eBUSd TCP command port of an extra instance (set its port to 8890)
+  8891/tcp: eBUSd TCP command port of an extra instance (set its port to 8891)
 options:
   seed_mqtt_cfg: true
   commandline_options:
     - "--mqttjson"
   sqlite_retention_days: 10
+  extra_instances: []
 schema:
   device: "device(subsystem=tty)?"
   network_device: "str?"
@@ -39,3 +44,9 @@ schema:
   commandline_options: ["str"]
   sqlite_db: "str?"
   sqlite_retention_days: "int(0,)"
+  extra_instances:
+    - name: "match(^[a-z0-9_]+$)"
+      device: "device(subsystem=tty)?"
+      network_device: "str?"
+      port: port
+      commandline_options: ["str"]
